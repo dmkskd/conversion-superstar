@@ -63,10 +63,10 @@ h2, p { margin: 0; }
   --unit-width: 2.4em;
   --row-height: max(54px, 1.55em);
   display: grid;
-  grid-template-columns: max-content 1.1ch max-content;
+  /* Equal side columns keep "=" centred; each side hugs the "=". */
+  grid-template-columns: minmax(max-content, 1fr) 1.1ch minmax(max-content, 1fr);
   grid-template-rows: var(--row-height);
   align-items: start;
-  justify-content: center;
   column-gap: .5em;
   padding-block: clamp(12px, 3.5vh, 28px);
   font-size: clamp(1.2rem, 4.4vw, 2.65rem);
@@ -77,11 +77,12 @@ h2, p { margin: 0; }
 }
 .source-side, .answer-side {
   display: grid;
-  grid-template-columns: var(--number-width) var(--unit-width);
   grid-auto-rows: var(--row-height);
   align-items: center;
   column-gap: .35em;
 }
+.source-side { justify-self: end; grid-template-columns: max-content max-content; }
+.answer-side { justify-self: start; grid-template-columns: var(--number-width) max-content; }
 #source-amount { text-align: right; }
 #source-sum { grid-column: 1 / -1; justify-self: end; font-size: .78em; white-space: nowrap; }
 .equals { display: grid; place-items: center; height: var(--row-height); color: var(--muted); }
@@ -132,19 +133,19 @@ button[aria-pressed="true"] { background: #463069; border-color: #a984f2; }
 [data-screen="big"] body { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 [data-screen="big"] .topbar-inner, [data-screen="big"] .shell { width: 100%; }
 [data-screen="big"] .topbar-inner { min-height: 56px; }
-[data-screen="big"] .shell { flex: 1; min-height: 0; display: flex; padding-block: clamp(8px, 1.6vh, 16px); padding-bottom: max(clamp(8px, 1.6vh, 16px), env(safe-area-inset-bottom)); }
-[data-screen="big"] .play { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-[data-screen="big"] .round-top { font-size: clamp(1rem, 2.2vh, 1.4rem); }
+[data-screen="big"] .shell { flex: 1; min-height: 0; display: flex; padding-inline: clamp(8px, 1.5vw, 20px); padding-block: clamp(8px, 1.6vh, 16px); padding-bottom: max(clamp(8px, 1.6vh, 16px), env(safe-area-inset-bottom)); }
+[data-screen="big"] .play { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: clamp(10px, 2vw, 20px); }
+[data-screen="big"] .round-top { font-size: clamp(1rem, 2.8vh, 1.8rem); }
 [data-screen="big"] #board, [data-screen="big"] #answer-form, [data-screen="big"] .round-end { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 [data-screen="big"] .round-end { align-items: center; justify-content: center; font-size: clamp(1rem, 2.4vh, 1.5rem); }
 [data-screen="big"] .round-end .primary { min-height: 72px; min-width: 200px; font-size: 1.5em; }
-[data-screen="big"] .equation { font-size: clamp(1.6rem, min(4.6vw, 7vh), 4.8rem); padding-block: clamp(8px, 2.5vh, 28px); }
+[data-screen="big"] .equation { --unit-width: 2em; column-gap: .3em; font-size: clamp(1.6rem, min(6.6vw, 12vh), 8rem); padding-block: clamp(6px, 2vh, 24px); }
 [data-screen="big"] #answer { min-height: 1.4em; }
 [data-screen="big"] .feedback { font-size: clamp(.95rem, 2.2vh, 1.35rem); min-height: 1.6em; }
-[data-screen="big"] .keypad { flex: 1; min-height: 0; width: min(100%, 1100px); grid-template-rows: repeat(4, minmax(55px, 1fr)); gap: clamp(8px, 1.4vh, 14px); }
-[data-screen="big"] .keypad button { min-height: 0; font-size: clamp(1.65rem, 5vh, 3.4rem); border-radius: 16px; }
+[data-screen="big"] .keypad { flex: 1; min-height: 0; width: min(100%, 1100px, 135vh); grid-template-rows: repeat(4, minmax(55px, 1fr)); gap: clamp(8px, 1.4vh, 14px); }
+[data-screen="big"] .keypad button { min-height: 0; font-size: clamp(1.5rem, 4.2vh, 3rem); border-radius: 16px; }
 [data-screen="big"] .keypad .key-label { font-size: clamp(.95rem, 2.6vh, 1.7rem); }
-[data-screen="big"] .keypad .primary { font-size: clamp(1.35rem, 4vh, 2.6rem); }
+[data-screen="big"] .keypad .primary { font-size: clamp(1.35rem, 3.6vh, 2.4rem); }
 .fullscreen-row { margin-top: 8px; }
 .fullscreen-row button { width: 100%; }
 @media (max-width: 375px) {
@@ -154,7 +155,7 @@ button[aria-pressed="true"] { background: #463069; border-color: #a984f2; }
     column-gap: .35em;
     padding-block: 2px 5px;
   }
-  .source-side { grid-column: 2; }
+  .source-side { grid-column: 2; justify-self: start; grid-template-columns: var(--number-width) var(--unit-width); }
   .equals { grid-column: 1; grid-row: 2; }
   .answer-side { grid-column: 2; grid-row: 2; }
 }
@@ -245,6 +246,28 @@ function* questions(topic, level) {
       yield next;
     }
   }
+}
+
+const maxAnswerChars = 9; // digits and decimal point, not counting commas
+
+// Keep only digits and one decimal point, then add thousands commas to the whole-number part.
+function formatAnswer(value) {
+  const clean = value.replace(/[^\d.]/g, '');
+  const dot = clean.indexOf('.');
+  const whole = dot < 0 ? clean : clean.slice(0, dot);
+  const fraction = dot < 0 ? '' : `.${clean.slice(dot + 1).replaceAll('.', '')}`;
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + fraction;
+}
+
+function rawAnswer() {
+  return ui.answer.value.replaceAll(',', '');
+}
+
+function typeAnswerKey(key) {
+  const raw = rawAnswer();
+  if (key === 'delete') ui.answer.value = formatAnswer(raw.slice(0, -1));
+  else if (key === 'clear') ui.answer.value = '';
+  else if (raw.length < maxAnswerChars && (key !== '.' || !raw.includes('.'))) ui.answer.value = formatAnswer(raw + key);
 }
 
 function parseAnswer(value) {
@@ -449,12 +472,8 @@ for (const key of Object.keys(settings)) {
 for (const button of document.querySelectorAll('[data-key]')) {
   button.addEventListener('click', () => {
     if (round.phase !== 'answering') return;
-    const key = button.dataset.key;
-    const answer = ui.answer.value;
     feedback();
-    if (key === 'delete') ui.answer.value = answer.slice(0, -1);
-    else if (key === 'clear') ui.answer.value = '';
-    else if (answer.length < ui.answer.maxLength && (key !== '.' || !answer.includes('.'))) ui.answer.value += key;
+    typeAnswerKey(button.dataset.key);
   });
 }
 
@@ -463,7 +482,18 @@ ui['answer-form'].addEventListener('submit', event => {
   submit();
 });
 ui.skip.addEventListener('click', () => submit(true));
-ui.answer.addEventListener('input', () => feedback());
+ui.answer.addEventListener('input', () => {
+  feedback();
+  // Re-add commas after native typing, keeping the caret beside the same digit.
+  const { value, selectionEnd } = ui.answer;
+  const charsAfterCaret = value.slice(selectionEnd).replaceAll(',', '').length;
+  const formatted = formatAnswer(value);
+  if (formatted === value) return;
+  ui.answer.value = formatted;
+  let caret = formatted.length;
+  for (let seen = 0; seen < charsAfterCaret && caret > 0; caret--) if (formatted[caret - 1] !== ',') seen++;
+  ui.answer.setSelectionRange(caret, caret);
+});
 ui.restart.addEventListener('click', () => {
   reset();
   ui.settings.close();
@@ -517,10 +547,8 @@ document.addEventListener('keydown', event => {
   ui.answer.focus({ preventScroll: true });
   if (!ui.answer.readOnly) {
     event.preventDefault();
-    if (ui.answer.value.length < ui.answer.maxLength && (event.key !== '.' || !ui.answer.value.includes('.'))) {
-      ui.answer.value += event.key;
-      feedback();
-    }
+    typeAnswerKey(event.key);
+    feedback();
   }
 });
 
@@ -557,7 +585,7 @@ reset();
             <span class="equals">=</span>
             <span class="answer-side">
               <label id="answer-label" for="answer" class="sr-only">3 metres equals how many centimetres?</label>
-              <input id="answer" type="text" inputmode="none" placeholder="?" maxlength="12" spellcheck="false">
+              <input id="answer" type="text" inputmode="none" placeholder="?" maxlength="13" spellcheck="false">
               <span id="target-unit">cm</span>
             </span>
           </div>
