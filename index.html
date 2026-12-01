@@ -6,6 +6,10 @@
   <meta name="theme-color" content="#171127">
   <meta name="description" content="Practise metric length, mass and capacity conversions for Years 4 and 5.">
   <title>Conversion Superstar</title>
+  <script>
+// Apply Stadium mode before first paint so the layout doesn't jump.
+try { if (localStorage.getItem('conversion-superstar.size') === 'big') document.documentElement.dataset.screen = 'big'; } catch {}
+  </script>
   <style>
 :root {
   color-scheme: dark;
@@ -124,6 +128,25 @@ button[aria-pressed="true"] { background: #463069; border-color: #a984f2; }
 .facts dt { color: var(--purple); font-weight: 800; }
 .facts dd { margin: 3px 0 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Stadium mode: fill the viewport so the keypad and numbers grow (iPad, sprint). */
+[data-screen="big"] body { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+[data-screen="big"] .topbar-inner, [data-screen="big"] .shell { width: 100%; }
+[data-screen="big"] .topbar-inner { min-height: 56px; }
+[data-screen="big"] .shell { flex: 1; min-height: 0; display: flex; padding-block: clamp(8px, 1.6vh, 16px); padding-bottom: max(clamp(8px, 1.6vh, 16px), env(safe-area-inset-bottom)); }
+[data-screen="big"] .play { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+[data-screen="big"] .round-top { font-size: clamp(1rem, 2.2vh, 1.4rem); }
+[data-screen="big"] #board, [data-screen="big"] #answer-form, [data-screen="big"] .round-end { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+[data-screen="big"] .round-end { align-items: center; justify-content: center; font-size: clamp(1rem, 2.4vh, 1.5rem); }
+[data-screen="big"] .round-end .primary { min-height: 72px; min-width: 200px; font-size: 1.5em; }
+[data-screen="big"] .equation { font-size: clamp(1.6rem, min(4.6vw, 7vh), 4.8rem); padding-block: clamp(8px, 2.5vh, 28px); }
+[data-screen="big"] #answer { min-height: 1.4em; }
+[data-screen="big"] .feedback { font-size: clamp(.95rem, 2.2vh, 1.35rem); min-height: 1.6em; }
+[data-screen="big"] .keypad { flex: 1; min-height: 0; width: min(100%, 1100px); grid-template-rows: repeat(4, minmax(55px, 1fr)); gap: clamp(8px, 1.4vh, 14px); }
+[data-screen="big"] .keypad button { min-height: 0; font-size: clamp(1.65rem, 5vh, 3.4rem); border-radius: 16px; }
+[data-screen="big"] .keypad .key-label { font-size: clamp(.95rem, 2.6vh, 1.7rem); }
+[data-screen="big"] .keypad .primary { font-size: clamp(1.35rem, 4vh, 2.6rem); }
+.fullscreen-row { margin-top: 8px; }
+.fullscreen-row button { width: 100%; }
 @media (max-width: 375px) {
   .equation {
     grid-template-columns: 1.1ch max-content;
@@ -451,6 +474,40 @@ ui['play-again'].addEventListener('click', () => {
   nextControl.focus({ preventScroll: true });
 });
 ui['start-sprint'].addEventListener('click', startSprint);
+
+const sizeKey = 'conversion-superstar.size';
+const sizeButtons = document.querySelectorAll('button[data-size]');
+function applySize(size) {
+  if (size === 'big') document.documentElement.dataset.screen = 'big';
+  else delete document.documentElement.dataset.screen;
+  for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === size));
+}
+applySize(document.documentElement.dataset.screen === 'big' ? 'big' : 'standard');
+for (const button of sizeButtons) {
+  button.addEventListener('click', () => {
+    applySize(button.dataset.size);
+    try {
+      localStorage.setItem(sizeKey, button.dataset.size);
+    } catch {
+      // Size still applies for this visit when browser storage is unavailable.
+    }
+  });
+}
+
+const root = document.documentElement;
+const requestFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+const exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (requestFullscreen && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+  ui['fullscreen-row'].hidden = false;
+  const syncFullscreen = () => { ui['toggle-fullscreen'].textContent = fullscreenElement() ? 'Exit full screen' : 'Full screen'; };
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  document.addEventListener('webkitfullscreenchange', syncFullscreen);
+  ui['toggle-fullscreen'].addEventListener('click', () => {
+    const result = fullscreenElement() ? exitFullscreen.call(document) : requestFullscreen.call(root);
+    result?.catch?.(() => {});
+  });
+}
 ui['show-guide'].addEventListener('click', () => ui.guide.showModal());
 ui['show-settings'].addEventListener('click', () => ui.settings.showModal());
 
@@ -550,6 +607,15 @@ reset();
         <button type="button" data-mode="sprint" aria-pressed="false">Sprint</button>
       </div>
       <p id="mode-description" class="small-note">10 questions · no timer</p>
+    </fieldset>
+    <fieldset class="setting-group">
+      <legend>Screen</legend>
+      <div class="segments">
+        <button type="button" data-size="standard" aria-pressed="true">Classic</button>
+        <button type="button" data-size="big" aria-pressed="false">🏟️ Stadium</button>
+      </div>
+      <div class="fullscreen-row" id="fullscreen-row" hidden><button type="button" id="toggle-fullscreen">Full screen</button></div>
+      <p class="small-note">Stadium mode: giant keys, whole screen, no hiding place. Great on tablets and for sprints.</p>
     </fieldset>
     <div class="settings-footer">
       <span>Best streak <strong id="best">0</strong></span>
