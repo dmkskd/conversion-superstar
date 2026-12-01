@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171127">
+  <meta name="description" content="Practise metric length, mass and capacity conversions for Years 4 and 5.">
+  <title>Conversion Superstar</title>
+  <style>
+:root {
+  color-scheme: dark;
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+  background: #171127;
+  color: #faf7ff;
+  --panel: #241a37;
+  --line: #4e396a;
+  --muted: #c4b8d6;
+  --purple: #d3b9ff;
+  --lime: #dafa87;
+  font-weight: 500;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 280px; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #332051, transparent 72%); }
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #302245;
+  padding: 0 12px;
+  font-weight: 750;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled { opacity: .45; cursor: default; }
+button:active:not(:disabled) { filter: brightness(1.2); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+h2, p { margin: 0; }
+.topbar { border-bottom: 1px solid #3b2c51; background: #191229; }
+.topbar-inner, .shell { width: min(100%, 850px); margin-inline: auto; padding-inline: clamp(12px, 3vw, 28px); }
+.topbar-inner { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand, .header-actions { display: flex; align-items: center; gap: 8px; }
+.brand { font-weight: 800; font-size: clamp(.85rem, 2.6vw, 1.12rem); letter-spacing: -.035em; }
+.brand strong { color: var(--purple); }
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: #241830; font-size: 1.15rem; }
+#show-guide { padding: 0; width: 44px; color: var(--purple); }
+.shell { padding-block: clamp(12px, 4vh, 36px); }
+.play { padding: clamp(12px, 3vw, 24px); border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+.round-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 28px; gap: 8px; color: var(--muted); font-weight: 750; font-variant-numeric: tabular-nums; }
+.round-status { display: flex; gap: .6em; }
+.category { grid-column: 2; color: var(--purple); }
+#sprint-clock { color: var(--lime); }
+.stats { grid-column: 3; display: flex; justify-content: flex-end; gap: 14px; white-space: nowrap; }
+.stats strong { color: #faf7ff; }
+.stats [aria-hidden] { color: var(--lime); }
+.equation {
+  --number-width: 6ch;
+  --unit-width: 2.4em;
+  --row-height: max(54px, 1.55em);
+  display: grid;
+  grid-template-columns: max-content 1.1ch max-content;
+  grid-template-rows: calc(var(--row-height) * 2);
+  align-items: start;
+  justify-content: center;
+  column-gap: .5em;
+  padding-block: clamp(12px, 3.5vh, 28px) 0;
+  font-size: clamp(1.2rem, 4.4vw, 2.65rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.source-side, .answer-side {
+  display: grid;
+  grid-template-columns: var(--number-width) var(--unit-width);
+  grid-auto-rows: var(--row-height);
+  align-items: center;
+  column-gap: .35em;
+}
+.source-side > :nth-child(odd) { text-align: right; }
+.equals { display: grid; place-items: center; height: var(--row-height); color: var(--muted); }
+.answer-side { color: var(--purple); }
+#answer {
+  width: 100%;
+  min-height: 54px;
+  border: 2px solid #a684e4;
+  border-radius: 11px;
+  background: #171127;
+  padding: 3px 6px;
+  text-align: center;
+  color: #faf7ff;
+}
+#answer::placeholder { color: #c4b8d6; opacity: 1; }
+.feedback { min-height: 1.75rem; padding: 2px 2px 4px; text-align: center; color: var(--muted); font-size: .92rem; }
+.feedback[data-tone="correct"] { color: var(--lime); }
+.feedback[data-tone="missed"] { color: #ffd1ad; }
+.keypad { width: min(100%, 560px); margin-inline: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.keypad button { min-height: clamp(55px, 9vh, 75px); padding: 0; background: #36284f; font-size: 1.65rem; font-weight: 800; }
+.keypad .key-label { color: #e5d9f2; font-size: .95rem; }
+.keypad .primary, .primary { border-color: var(--lime); background: var(--lime); color: #242b10; font-weight: 850; }
+.keypad .primary { grid-column: span 2; font-size: 1.35rem; }
+.round-end { min-height: 290px; display: grid; justify-items: center; align-content: center; text-align: center; gap: 12px; }
+.round-end p { color: var(--muted); }
+.round-end .primary { min-width: 108px; }
+.round-end details { text-align: left; width: 100%; max-width: 390px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.round-end summary { cursor: pointer; padding-block: 8px; }
+.round-end li { padding: 3px 0; }
+dialog { width: min(460px, calc(100% - 24px)); padding: 18px; border: 1px solid #775d9c; border-radius: 18px; background: var(--panel); color: inherit; }
+dialog::backdrop { background: #0e081bd1; }
+.dialog-top, .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dialog-top { margin-bottom: 12px; }
+.settings-footer { margin-top: 14px; }
+.close { min-width: 44px; font-size: 1.3rem; }
+fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+legend { padding: 0; margin-bottom: 6px; font-weight: 800; }
+.setting-group { margin-top: 12px; }
+.topics, .segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+button[aria-pressed="true"] { background: #463069; border-color: #a984f2; }
+.small-note { color: var(--muted); font-size: .86rem; margin-top: 5px; }
+.facts { margin: 14px 0; }
+.facts div, .example { background: #2e2146; border-radius: 10px; padding: 10px 12px; margin-top: 6px; }
+.facts dt { color: var(--purple); font-weight: 800; }
+.facts dd { margin: 3px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 375px) {
+  .equation {
+    grid-template-columns: 1.1ch max-content;
+    grid-template-rows: calc(var(--row-height) * 2) var(--row-height);
+    column-gap: .35em;
+    padding-block: 2px 5px;
+  }
+  .source-side { grid-column: 2; }
+  .equals { grid-column: 1; grid-row: 2; }
+  .answer-side { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 380px) {
+  .brand-mark { display: none; }
+}
+</style>
+  <script type="module">
+const topicNames = { length: 'Length', mass: 'Mass', capacity: 'Capacity' };
+const units = {
+  mm: 'millimetres', cm: 'centimetres', m: 'metres', km: 'kilometres',
+  g: 'grams', kg: 'kilograms', mL: 'millilitres', L: 'litres',
+};
+const pairs = {
+  length: [['cm', 'mm', 10], ['m', 'cm', 100], ['km', 'm', 1000], ['m', 'mm', 1000]],
+  mass: [['kg', 'g', 1000]],
+  capacity: [['L', 'mL', 1000]],
+};
+const numberFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3 });
+const format = value => numberFormat.format(value);
+
+function question(topic, prompt, target, answer, method) {
+  const sourceParts = [...prompt.matchAll(/([\d,.]+) (\w+)/g)].map(([, amount, unit]) => {
+    const name = units[unit];
+    return { amount, unit, unitName: amount === '1' ? name.slice(0, -1) : name };
+  });
+  return { topic, prompt, sourceParts, target, targetName: units[target], answer, method };
+}
+
+function questionBank(topic, level) {
+  const bank = [];
+  for (const [large, small, factor] of pairs[topic]) {
+    for (const multiple of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15]) {
+      const amount = multiple * factor;
+      bank.push(
+        question(topic, `${multiple} ${large}`, small, amount, `Multiply by ${format(factor)}.`),
+        question(topic, `${format(amount)} ${small}`, large, multiple, `Divide by ${format(factor)}.`),
+      );
+    }
+    if (level !== 5) continue;
+
+    const amounts = factor === 10 ? [0.3, 0.5, 1.2, 2.5, 4.8] : [0.25, 0.5, 0.75, 1.2, 1.25, 1.5, 2.05, 2.75, 3.4, 4.5];
+    for (const multiple of amounts) {
+      const amount = Math.round(multiple * factor);
+      bank.push(
+        question(topic, `${multiple} ${large}`, small, amount, `Multiply by ${format(factor)}.`),
+        question(topic, `${format(amount)} ${small}`, large, multiple, `Divide by ${format(factor)}.`),
+      );
+    }
+    for (const whole of [1, 2, 3]) {
+      for (const extra of [factor / 2, factor * 0.2]) {
+        const converted = whole * factor;
+        bank.push(question(topic, `${whole} ${large} ${extra} ${small}`, small, converted + extra,
+          `${whole} ${large} = ${format(converted)} ${small}. Add ${extra} ${small}.`));
+      }
+    }
+  }
+  return bank;
+}
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  return items;
+}
+
+function* questions(topic, level) {
+  const topics = topic === 'mixed' ? Object.keys(topicNames) : [topic];
+  const decks = new Map();
+  const lastFromTopic = new Map();
+  let lastTopic;
+  while (true) {
+    const cycle = shuffle([...topics]);
+    if (cycle.length > 1 && cycle[0] === lastTopic) cycle.push(cycle.shift());
+    for (const name of cycle) {
+      let deck = decks.get(name);
+      if (!deck?.length) {
+        deck = shuffle(questionBank(name, level));
+        if (deck[0].prompt === lastFromTopic.get(name)) deck.push(deck.shift());
+        decks.set(name, deck);
+      }
+      const index = deck.findIndex(item => item.prompt !== lastFromTopic.get(name));
+      const [next] = deck.splice(Math.max(index, 0), 1);
+      lastTopic = name;
+      lastFromTopic.set(name, next.prompt);
+      yield next;
+    }
+  }
+}
+
+function parseAnswer(value) {
+  const answer = value.trim();
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(answer)) return null;
+  return Number(answer.replaceAll(',', ''));
+}
+
+
+const practiceTotal = 10;
+const sprintSeconds = 60;
+const bestKey = 'conversion-superstar.best-streak';
+const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
+const settings = { topic: 'mixed', level: '4', mode: 'practice' };
+
+let round;
+let timer;
+let best = 0;
+try {
+  best = Math.max(0, Number(localStorage.getItem(bestKey)) || 0);
+} catch {
+  // Progress still works for the current page when browser storage is unavailable.
+}
+
+function renderProgress() {
+  ui.score.textContent = round.correct;
+  ui.streak.textContent = round.streak;
+  ui.best.textContent = best;
+  const practice = settings.mode === 'practice';
+  ui['sprint-clock'].hidden = practice || round.phase !== 'answering';
+  ui['sprint-clock'].textContent = `${round.seconds}s`;
+}
+
+function feedback(message = '', tone = '') {
+  ui.feedback.dataset.tone = tone;
+  ui.feedback.textContent = message;
+}
+
+function showQuestion() {
+  round.question = round.deck.next().value;
+  const { topic, target, targetName, sourceParts } = round.question;
+  const [source, extra] = sourceParts;
+  const index = round.answered + 1;
+  ui['round-counter'].textContent = settings.mode === 'practice' ? `${index} / ${practiceTotal}` : `#${index}`;
+  ui.category.textContent = topicNames[topic];
+  ui['target-unit'].textContent = target;
+  ui['source-amount'].textContent = source.amount;
+  ui['source-unit'].textContent = source.unit;
+  ui['extra-amount'].hidden = ui['extra-unit'].hidden = !extra;
+  ui['extra-amount'].textContent = extra?.amount ?? '';
+  ui['extra-unit'].textContent = extra?.unit ?? '';
+  const sourceAmount = sourceParts.map(({ amount, unitName }) => `${amount} ${unitName}`).join(' ');
+  ui['answer-label'].textContent = `${sourceAmount} equals how many ${targetName}?`;
+  ui.board.hidden = false;
+  ui.answer.value = '';
+  setAnswerControls(true);
+}
+
+function setAnswerControls(enabled) {
+  ui.answer.readOnly = !enabled;
+  for (const button of document.querySelectorAll('[data-key], #skip')) button.disabled = !enabled;
+  ui.check.textContent = enabled ? 'Go' : round.answered === practiceTotal ? 'Results' : 'Next';
+}
+
+function reset() {
+  clearInterval(timer);
+  const practice = settings.mode === 'practice';
+  round = {
+    phase: practice ? 'answering' : 'ready',
+    deck: questions(settings.topic, Number(settings.level)), answered: 0, correct: 0, streak: 0,
+    seconds: sprintSeconds, misses: [], deadline: null,
+  };
+  ui['mode-description'].textContent = practice ? '10 questions · no timer' : 'As many as you can in 60 seconds';
+  ui.results.hidden = true;
+  ui['sprint-ready'].hidden = practice;
+  ui.board.hidden = !practice;
+  ui.category.hidden = !practice;
+  feedback();
+  renderProgress();
+  if (practice) {
+    showQuestion();
+  } else {
+    ui['round-counter'].textContent = 'Ready';
+  }
+}
+
+function startSprint() {
+  if (round.phase !== 'ready') return;
+  round.phase = 'answering';
+  round.deadline = performance.now() + sprintSeconds * 1000;
+  ui['sprint-ready'].hidden = true;
+  ui.category.hidden = false;
+  showQuestion();
+  renderProgress();
+  ui.answer.focus({ preventScroll: true });
+  timer = setInterval(updateClock, 100);
+}
+
+function updateClock() {
+  const remaining = Math.max(0, Math.ceil((round.deadline - performance.now()) / 1000));
+  if (remaining !== round.seconds) {
+    round.seconds = remaining;
+    renderProgress();
+  }
+  if (!remaining) finish();
+}
+
+function finish() {
+  clearInterval(timer);
+  round.phase = 'finished';
+  ui['sprint-clock'].hidden = true;
+  ui.category.hidden = true;
+  ui.board.hidden = true;
+  ui.results.hidden = false;
+  const practice = settings.mode === 'practice';
+  ui['round-counter'].textContent = practice ? 'Complete' : 'Time’s up';
+  ui['result-heading'].textContent = practice ? 'Round complete' : 'Sprint complete';
+  ui['result-summary'].textContent = round.answered
+    ? `You got ${round.correct} out of ${round.answered} correct.`
+    : 'Time ran out before you submitted an answer.';
+  ui.review.open = false;
+  ui.review.hidden = !round.misses.length;
+  ui['review-list'].replaceChildren(...round.misses.map(({ item, entered }) => {
+    const line = document.createElement('li');
+    const solution = document.createElement('strong');
+    solution.textContent = `${item.prompt} = ${format(item.answer)} ${item.target}`;
+    line.append(solution, document.createElement('br'),
+      entered === null ? 'Skipped. ' : `Your answer was ${format(entered)} ${item.target}. `, item.method);
+    return line;
+  }));
+  if (!ui.guide.open && !ui.settings.open) ui['result-heading'].focus({ preventScroll: true });
+}
+
+function submit(skipped = false) {
+  if (round.phase === 'feedback') {
+    if (round.answered === practiceTotal) {
+      finish();
+    } else {
+      round.phase = 'answering';
+      feedback();
+      showQuestion();
+    }
+    return;
+  }
+  if (round.phase !== 'answering') return;
+  if (round.deadline !== null) {
+    updateClock();
+    if (round.phase === 'finished') return;
+  }
+  const entered = skipped ? null : parseAnswer(ui.answer.value);
+  if (!skipped && entered === null) {
+    feedback('Enter a number first.');
+    return;
+  }
+
+  const item = round.question;
+  round.answered++;
+  const correct = !skipped && entered === item.answer;
+  if (correct) {
+    round.correct++;
+    round.streak++;
+    if (round.streak > best) {
+      best = round.streak;
+      try {
+        localStorage.setItem(bestKey, String(best));
+      } catch {
+        // The in-memory streak still updates.
+      }
+    }
+    feedback('Correct!', 'correct');
+  } else {
+    round.streak = 0;
+    round.misses.push({ item, entered });
+    feedback(`${skipped ? 'Skipped.' : 'Answer:'} ${format(item.answer)} ${item.target}. ${item.method}`, 'missed');
+  }
+  renderProgress();
+  if (settings.mode === 'practice' && !correct) {
+    if (skipped) ui.answer.value = '';
+    round.phase = 'feedback';
+    setAnswerControls(false);
+    if (skipped) ui.check.focus({ preventScroll: true });
+  } else if (settings.mode === 'practice' && round.answered === practiceTotal) {
+    finish();
+  } else {
+    showQuestion();
+  }
+}
+
+for (const key of Object.keys(settings)) {
+  const buttons = document.querySelectorAll(`[data-${key}]`);
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      if (settings[key] === button.dataset[key]) return;
+      settings[key] = button.dataset[key];
+      for (const choice of buttons) choice.setAttribute('aria-pressed', String(choice === button));
+      reset();
+    });
+  }
+}
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('click', () => {
+    if (round.phase !== 'answering') return;
+    const key = button.dataset.key;
+    const answer = ui.answer.value;
+    feedback();
+    if (key === 'delete') ui.answer.value = answer.slice(0, -1);
+    else if (key === 'clear') ui.answer.value = '';
+    else if (answer.length < ui.answer.maxLength && (key !== '.' || !answer.includes('.'))) ui.answer.value += key;
+  });
+}
+
+ui['answer-form'].addEventListener('submit', event => {
+  event.preventDefault();
+  submit();
+});
+ui.skip.addEventListener('click', () => submit(true));
+ui.answer.addEventListener('input', () => feedback());
+ui.restart.addEventListener('click', () => {
+  reset();
+  ui.settings.close();
+});
+ui['play-again'].addEventListener('click', () => {
+  reset();
+  const nextControl = settings.mode === 'practice' ? ui.answer : ui['start-sprint'];
+  nextControl.focus({ preventScroll: true });
+});
+ui['start-sprint'].addEventListener('click', startSprint);
+ui['show-guide'].addEventListener('click', () => ui.guide.showModal());
+ui['show-settings'].addEventListener('click', () => ui.settings.showModal());
+
+document.addEventListener('keydown', event => {
+  if (ui.guide.open || ui.settings.open || ui.board.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!/^[0-9.]$/.test(event.key) || event.target === ui.answer) return;
+  ui.answer.focus({ preventScroll: true });
+  if (!ui.answer.readOnly) {
+    event.preventDefault();
+    if (ui.answer.value.length < ui.answer.maxLength && (event.key !== '.' || !ui.answer.value.includes('.'))) {
+      ui.answer.value += event.key;
+      feedback();
+    }
+  }
+});
+
+reset();
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">★</span><span>Conversion <strong>Superstar</strong></span></div>
+      <nav class="header-actions" aria-label="Game tools">
+        <button type="button" id="show-settings">Settings</button>
+        <button type="button" id="show-guide" aria-label="Unit guide">?</button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="play" aria-label="Conversion round">
+      <div class="round-top">
+        <div class="round-status"><span id="round-counter">1 / 10</span><span id="sprint-clock" aria-label="Time remaining" hidden></span></div>
+        <span id="category" class="category">Length</span>
+        <div class="stats">
+          <span><span aria-hidden="true">✓</span><span class="sr-only">Correct</span> <strong id="score">0</strong></span>
+          <span><span aria-hidden="true">ϟ</span><span class="sr-only">Streak</span> <strong id="streak">0</strong></span>
+        </div>
+      </div>
+      <div id="board">
+        <form id="answer-form" autocomplete="off">
+          <div class="equation">
+            <div class="source-side">
+              <span id="source-amount">3</span><span id="source-unit">m</span>
+              <span id="extra-amount" hidden></span><span id="extra-unit" hidden></span>
+            </div>
+            <span class="equals">=</span>
+            <span class="answer-side">
+              <label id="answer-label" for="answer" class="sr-only">3 metres equals how many centimetres?</label>
+              <input id="answer" type="text" inputmode="none" placeholder="?" maxlength="12" spellcheck="false">
+              <span id="target-unit">cm</span>
+            </span>
+          </div>
+          <p class="feedback" id="feedback" role="status"></p>
+          <div class="keypad" aria-label="Number pad">
+            <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="delete" aria-label="Delete last digit">⌫</button>
+            <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-label">Clear</button>
+            <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" id="skip" class="key-label">Skip</button>
+            <button type="button" data-key="0">0</button><button type="button" data-key="." aria-label="Decimal point">.</button><button type="submit" id="check" class="primary">Go</button>
+          </div>
+        </form>
+      </div>
+      <div id="sprint-ready" class="round-end" hidden>
+        <h2>60-second sprint</h2>
+        <button type="button" class="primary" id="start-sprint">Start</button>
+      </div>
+      <div id="results" class="round-end" hidden>
+        <h2 id="result-heading" tabindex="-1">Round complete</h2>
+        <p id="result-summary"></p>
+        <details id="review" hidden><summary>Review missed questions</summary><ol id="review-list"></ol></details>
+        <button type="button" class="primary" id="play-again">Play again</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-top"><h2 id="settings-title">Settings</h2><form method="dialog"><button type="submit" class="close" aria-label="Close settings">×</button></form></div>
+    <fieldset>
+      <legend>Topic</legend>
+      <div class="topics">
+        <button type="button" data-topic="mixed" aria-pressed="true">Mixed</button>
+        <button type="button" data-topic="length" aria-pressed="false">Length</button>
+        <button type="button" data-topic="mass" aria-pressed="false">Mass</button>
+        <button type="button" data-topic="capacity" aria-pressed="false">Capacity</button>
+      </div>
+    </fieldset>
+    <fieldset class="setting-group">
+      <legend>Level</legend>
+      <div class="segments">
+        <button type="button" data-level="4" aria-pressed="true">Year 4</button>
+        <button type="button" data-level="5" aria-pressed="false">Year 5</button>
+      </div>
+    </fieldset>
+    <fieldset class="setting-group">
+      <legend>Mode</legend>
+      <div class="segments">
+        <button type="button" data-mode="practice" aria-pressed="true">Practice</button>
+        <button type="button" data-mode="sprint" aria-pressed="false">Sprint</button>
+      </div>
+      <p id="mode-description" class="small-note">10 questions · no timer</p>
+    </fieldset>
+    <div class="settings-footer">
+      <span>Best streak <strong id="best">0</strong></span>
+      <button type="button" id="restart">Restart</button>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-top"><h2 id="guide-title">Unit guide</h2><form method="dialog"><button type="submit" class="close" aria-label="Close unit guide">×</button></form></div>
+    <p>To go from a larger unit to a smaller one, multiply. To go the other way, divide.</p>
+    <dl class="facts">
+      <div><dt>Length</dt><dd>1 cm = 10 mm<br>1 m = 100 cm = 1,000 mm<br>1 km = 1,000 m</dd></div>
+      <div><dt>Mass</dt><dd>1 kg = 1,000 g</dd></div>
+      <div><dt>Capacity</dt><dd>1 L = 1,000 mL</dd></div>
+    </dl>
+    <p class="example"><strong>Example</strong><br>To convert 250 cm to metres, divide 250 by 100. The answer is 2.5 m.</p>
+  </dialog>
+</body>
+</html>
