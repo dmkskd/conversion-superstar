@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171127">
-  <meta name="description" content="Practise metric length, mass and capacity conversions for Years 4 and 5.">
+  <meta name="description" content="Practise metric unit conversions and percentages for Years 4 and 5.">
   <title>Conversion Superstar</title>
   <script>
 // Apply Stadium mode before first paint so the layout doesn't jump.
@@ -98,9 +98,31 @@ h2, p { margin: 0; }
   color: #faf7ff;
 }
 #answer::placeholder { color: #c4b8d6; opacity: 1; }
-.feedback { min-height: 1.75rem; padding: 2px 2px 4px; text-align: center; color: var(--muted); font-size: .92rem; }
-.feedback[data-tone="correct"] { color: var(--lime); }
-.feedback[data-tone="missed"] { color: #ffd1ad; }
+.feedback { min-height: 1.75rem; padding: 2px 2px 4px; text-align: center; color: var(--muted); font-size: 1.05rem; font-weight: 750; }
+.feedback[data-tone="correct"] { color: var(--lime); font-size: 1.3rem; font-weight: 850; }
+.feedback[data-tone="missed"] {
+  width: min(100%, 560px);
+  margin: 0 auto 10px;
+  padding: .55em .9em .65em;
+  border: 2px solid #ff9f6e;
+  border-radius: 14px;
+  background: #3d1f2b;
+  color: #ffe6d6;
+}
+.feedback-title, .feedback-answer, .feedback-method { display: block; }
+.feedback-title { color: #ffb38a; font-weight: 850; }
+.feedback-answer { color: #fff; font-size: 1.9em; font-weight: 850; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.feedback-method { font-weight: 650; }
+#answer-form[data-tone="missed"] #answer { border-color: #ff9f6e; color: #ffb38a; }
+#source-amount { white-space: nowrap; }
+.ask { margin-top: clamp(8px, 2vh, 18px); text-align: center; font-size: clamp(1.05rem, 3.2vw, 1.4rem); font-weight: 800; line-height: 1.3; text-wrap: balance; }
+[data-screen="big"] .ask { font-size: clamp(1.1rem, 3.2vh, 2rem); }
+.frac { display: inline-grid; vertical-align: middle; text-align: center; font-size: .76em; line-height: 1; }
+.frac > :first-child { border-bottom: .09em solid currentColor; padding-inline: .2em; }
+/* Answer is a numerator: the box sits on the fraction bar with the denominator below. */
+.equation[data-answer="fraction"] { grid-template-rows: none; grid-auto-rows: auto; align-items: center; }
+.equation[data-answer="fraction"] .answer-side { grid-template-columns: var(--number-width); grid-auto-rows: auto; row-gap: .1em; }
+.equation[data-answer="fraction"] #target-unit { border-top: .09em solid currentColor; text-align: center; font-size: .76em; line-height: 1.1; }
 .keypad { width: min(100%, 560px); margin-inline: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .keypad button { min-height: clamp(55px, 9vh, 75px); padding: 0; background: #36284f; font-size: 1.65rem; font-weight: 800; }
 .keypad .key-label { color: #e5d9f2; font-size: .95rem; }
@@ -121,7 +143,7 @@ dialog::backdrop { background: #0e081bd1; }
 fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 legend { padding: 0; margin-bottom: 6px; font-weight: 800; }
 .setting-group { margin-top: 12px; }
-.topics, .segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.topics, .segments, .game-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 button[aria-pressed="true"] { background: #463069; border-color: #a984f2; }
 .small-note { color: var(--muted); font-size: .86rem; margin-top: 5px; }
 .facts { margin: 14px 0; }
@@ -182,8 +204,92 @@ function question(topic, prompt, target, answer, method) {
     const name = units[unit];
     return { amount, unit, unitName: amount === '1' ? name.slice(0, -1) : name };
   });
-  return { topic, prompt, sourceParts, target, targetName: units[target], answer, method };
+  const spoken = `${sourceParts.map(({ amount, unitName }) => `${amount} ${unitName}`).join(' plus ')} equals how many ${units[target]}?`;
+  return { topic, prompt, sourceParts, target, tight: false, answer, method, spoken, placeholder: '?' };
 }
+
+// Percentages. England's National Curriculum introduces per cent in Year 5, so the Year 4 level
+// practises the Year 4 groundwork instead: hundredths, tenths and decimal equivalents of ¼, ½, ¾.
+const percentTopics = ['hundredths', 'decimals', 'fractions', 'whole'];
+const speak = text => text.replaceAll('%', ' per cent').replaceAll('/', ' over ').replaceAll('−', 'minus');
+
+const fractionNames = {
+  2: ['half', 'halves'], 4: ['quarter', 'quarters'], 5: ['fifth', 'fifths'], 8: ['eighth', 'eighths'], 10: ['tenth', 'tenths'],
+  20: ['twentieth', 'twentieths'], 25: ['twenty-fifth', 'twenty-fifths'], 100: ['hundredth', 'hundredths'],
+};
+const fractionName = (count, bottom) => fractionNames[bottom][count === 1 ? 0 : 1];
+
+// `ask` is the plain-English instruction shown above the sum.
+function percentQuestion(topic, category, prompt, target, answer, method, ask) {
+  ask ??= target === '%' ? 'Write it as a percentage.'
+    : target === '' ? 'Write it as a decimal: a number with a point, like 2.5'
+    : `How many ${fractionName(2, Number(target.slice(1)))}?`;
+  return {
+    topic, category, prompt, sourceParts: [{ amount: prompt, unit: '' }], target, tight: true,
+    answer, method, ask, spoken: `${speak(prompt)}. ${ask}`, placeholder: '?',
+  };
+}
+
+function percentBank(topic, level) {
+  const bank = [];
+  const add = (...details) => bank.push(percentQuestion(topic, ...details));
+  const year5 = level === 5;
+  if (topic === 'hundredths') {
+    for (const n of [1, 3, 5, 9, 10, 20, 25, 30, 37, 45, 50, 64, 75, 82, 90, 99]) {
+      add('Hundredths → %', `${n}/100`, '%', n, `Per cent means “out of 100”, so ${n}/100 = ${n}%.`);
+      add('% → hundredths', `${n}%`, '/100', n, `${n}% means ${n} out of 100.`);
+    }
+  } else if (topic === 'decimals' && !year5) {
+    for (const n of [5, 7, 12, 25, 30, 46, 50, 75, 83, 99]) {
+      const decimal = format(n / 100);
+      add('Decimal → hundredths', decimal, '/100', n, `${decimal} is ${n} hundredths.`);
+      add('Hundredths → decimal', `${n}/100`, '', n / 100, `${n} hundredths = ${decimal}.`);
+    }
+    for (const n of [1, 3, 4, 7, 9]) add('Tenths → decimal', `${n}/10`, '', n / 10, `${n} tenths = ${format(n / 10)}.`);
+  } else if (topic === 'decimals') {
+    for (const n of [1, 5, 8, 10, 12, 25, 30, 35, 47, 50, 60, 75, 90, 99]) {
+      const decimal = format(n / 100);
+      add('% → decimal', `${n}%`, '', n / 100, `Divide by 100: ${n}% = ${n} hundredths = ${decimal}.`,
+        `100% is 1 whole. What is ${n}% as a decimal? (${n === 50 ? '25% would be 0.25' : '50% would be 0.5'})`);
+      add('Decimal → %', decimal, '%', n, `Multiply by 100: ${decimal} × 100 = ${n}%.`);
+    }
+  } else if (topic === 'fractions') {
+    const toDecimal = year5 ? [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [4, 5]] : [[1, 2], [1, 4], [3, 4]];
+    for (const [top, bottom] of toDecimal) {
+      add('Fraction → decimal', `${top}/${bottom}`, '', top / bottom, `${top}/${bottom} = ${top * 100 / bottom}/100 = ${format(top / bottom)}.`);
+    }
+    if (!year5) {
+      for (const [top, bottom] of [[1, 2], [1, 4], [3, 4], [1, 10], [3, 10], [7, 10], [9, 10]]) {
+        const hundredths = top * 100 / bottom;
+        add('Fraction → hundredths', `${top}/${bottom}`, '/100', hundredths, `Multiply top and bottom by ${100 / bottom}: ${top}/${bottom} = ${hundredths}/100.`);
+      }
+    } else {
+      for (const [top, bottom] of [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 10], [3, 10], [7, 10],
+        [1, 20], [7, 20], [1, 25], [4, 25], [12, 25], [1, 50], [9, 50]]) {
+        const percent = top * 100 / bottom;
+        add('Fraction → %', `${top}/${bottom}`, '%', percent, `Make it out of 100: ×${100 / bottom} top and bottom gives ${percent}/100 = ${percent}%.`);
+      }
+      for (const [percent, bottom] of [[50, 2], [25, 4], [75, 4], [20, 5], [40, 5], [60, 5], [80, 5], [30, 10], [70, 10], [90, 10], [35, 20], [8, 25], [44, 25]]) {
+        add('% → fraction', `${percent}%`, `/${bottom}`, percent * bottom / 100, `${percent}% = ${percent}/100. Divide top and bottom by ${100 / bottom}.`);
+      }
+    }
+  } else if (topic === 'whole' && !year5) {
+    for (const [top, bottom] of [[1, 2], [1, 4], [3, 4], [2, 5], [4, 5], [3, 8], [5, 8], [1, 10], [3, 10], [7, 10], [9, 10], [25, 100], [60, 100]]) {
+      add('Make 1 whole', `1 − ${top}/${bottom}`, `/${bottom}`, bottom - top, `1 whole = ${bottom}/${bottom}. ${bottom} − ${top} = ${bottom - top}.`,
+        `Take ${top} ${fractionName(top, bottom)} away from 1 whole. How many ${fractionName(2, bottom)} are left?`);
+    }
+  } else if (topic === 'whole') {
+    for (const n of [5, 15, 24, 35, 42, 50, 63, 70, 81, 98]) {
+      add('Make 100%', `100% − ${n}%`, '%', 100 - n, `The whole is 100%. 100 − ${n} = ${100 - n}.`,
+        `Take ${n}% away from the whole 100%. What percentage is left?`);
+    }
+  }
+  return bank;
+}
+
+const answerText = (item, value) => format(value) + (item.target ? (item.tight ? '' : ' ') + item.target : '');
+const solution = (item, value = item.answer) =>
+  `${item.sourceParts.map(({ amount, unit }) => unit ? `${amount} ${unit}` : amount).join(' + ')} = ${answerText(item, value)}`;
 
 function questionBank(topic, level) {
   const bank = [];
@@ -224,8 +330,8 @@ function shuffle(items) {
   return items;
 }
 
-function* questions(topic, level) {
-  const topics = topic === 'mixed' ? Object.keys(topicNames) : [topic];
+function* questions(topics, level) {
+  const bankFor = name => name in pairs ? questionBank(name, level) : percentBank(name, level);
   const decks = new Map();
   const lastFromTopic = new Map();
   let lastTopic;
@@ -235,7 +341,7 @@ function* questions(topic, level) {
     for (const name of cycle) {
       let deck = decks.get(name);
       if (!deck?.length) {
-        deck = shuffle(questionBank(name, level));
+        deck = shuffle(bankFor(name));
         if (deck[0].prompt === lastFromTopic.get(name)) deck.push(deck.shift());
         decks.set(name, deck);
       }
@@ -281,7 +387,7 @@ const practiceTotal = 10;
 const sprintSeconds = 60;
 const bestKey = 'conversion-superstar.best-streak';
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
-const settings = { topic: 'mixed', level: '4', mode: 'practice' };
+const settings = { game: 'units', topic: 'mixed', level: '4', mode: 'practice' };
 
 let round;
 let timer;
@@ -301,26 +407,80 @@ function renderProgress() {
   ui['sprint-clock'].textContent = `${round.seconds}s`;
 }
 
-function feedback(message = '', tone = '') {
+function feedback(title = '', tone = '', answerLine = '', method = '') {
   ui.feedback.dataset.tone = tone;
-  ui.feedback.textContent = message;
+  delete ui['answer-form'].dataset.tone;
+  ui.feedback.replaceChildren(...[[title, 'feedback-title'], [answerLine, 'feedback-answer'], [method, 'feedback-method']]
+    .filter(([text]) => text)
+    .map(([text, className]) => {
+      const line = Object.assign(document.createElement('span'), { className });
+      if (className === 'feedback-answer') renderAmount(line, text);
+      else line.textContent = text;
+      return line;
+    }));
+}
+
+// Short synthesised chimes, so there are no audio files to load.
+let audio;
+let soundOn = true;
+function playSound(kind) {
+  if (!soundOn) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const correct = kind === 'correct';
+    const notes = correct ? [[784, 0], [1175, .1]] : [[233, 0], [175, .16]];
+    const length = correct ? .22 : .3;
+    for (const [frequency, delay] of notes) {
+      const start = audio.currentTime + delay;
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = correct ? 'sine' : 'triangle';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(correct ? .22 : .3, start + .015);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(start + length + .02);
+    }
+  } catch {
+    // No Web Audio: play silently.
+  }
+}
+
+// Show every "a/b" in the text as a stacked fraction.
+function renderAmount(element, text) {
+  element.replaceChildren(...text.split(/(\d+\/\d+)/).filter(Boolean).map(part => {
+    const fraction = /^(\d+)\/(\d+)$/.exec(part);
+    if (!fraction) return document.createTextNode(part);
+    const stack = document.createElement('span');
+    stack.className = 'frac';
+    stack.append(...fraction.slice(1).map(number => Object.assign(document.createElement('span'), { textContent: number })));
+    return stack;
+  }));
 }
 
 function showQuestion() {
   round.question = round.deck.next().value;
-  const { topic, target, targetName, sourceParts } = round.question;
+  const { topic, category, target, sourceParts, spoken, placeholder } = round.question;
   const [source, extra] = sourceParts;
   const index = round.answered + 1;
   ui['round-counter'].textContent = settings.mode === 'practice' ? `${index} / ${practiceTotal}` : `#${index}`;
-  ui.category.textContent = topicNames[topic];
-  ui['target-unit'].textContent = target;
-  ui['source-amount'].textContent = source.amount;
+  ui.category.textContent = category ?? topicNames[topic];
+  const fractionAnswer = target.startsWith('/');
+  ui['target-unit'].textContent = fractionAnswer ? target.slice(1) : target;
+  if (fractionAnswer) ui.equation.dataset.answer = 'fraction';
+  else delete ui.equation.dataset.answer;
+  renderAmount(ui['source-amount'], source.amount);
   ui['source-unit'].textContent = source.unit;
   ui['source-amount'].hidden = ui['source-unit'].hidden = Boolean(extra);
   ui['source-sum'].hidden = !extra;
   ui['source-sum'].textContent = extra ? `${source.amount} ${source.unit} + ${extra.amount} ${extra.unit}` : '';
-  const sourceAmount = sourceParts.map(({ amount, unitName }) => `${amount} ${unitName}`).join(' plus ');
-  ui['answer-label'].textContent = `${sourceAmount} equals how many ${targetName}?`;
+  ui['answer-label'].textContent = spoken;
+  ui.ask.textContent = round.question.ask ?? '';
+  ui.ask.hidden = !round.question.ask;
+  ui.answer.placeholder = placeholder;
   ui.board.hidden = false;
   ui.answer.value = '';
   setAnswerControls(true);
@@ -335,9 +495,14 @@ function setAnswerControls(enabled) {
 function reset() {
   clearInterval(timer);
   const practice = settings.mode === 'practice';
+  const percent = settings.game === 'percent';
+  const topics = percent ? percentTopics : settings.topic === 'mixed' ? Object.keys(topicNames) : [settings.topic];
+  ui['topic-group'].hidden = percent;
+  ui['guide-units'].hidden = percent;
+  ui['guide-percent'].hidden = !percent;
   round = {
     phase: practice ? 'answering' : 'ready',
-    deck: questions(settings.topic, Number(settings.level)), answered: 0, correct: 0, streak: 0,
+    deck: questions(topics, Number(settings.level)), answered: 0, correct: 0, streak: 0,
     seconds: sprintSeconds, misses: [], deadline: null,
   };
   ui['mode-description'].textContent = practice ? '10 questions · no timer' : 'As many as you can in 60 seconds';
@@ -392,11 +557,10 @@ function finish() {
   ui.review.hidden = !round.misses.length;
   ui['review-list'].replaceChildren(...round.misses.map(({ item, entered }) => {
     const line = document.createElement('li');
-    const solution = document.createElement('strong');
-    const source = item.sourceParts.map(({ amount, unit }) => `${amount} ${unit}`).join(' + ');
-    solution.textContent = `${source} = ${format(item.answer)} ${item.target}`;
-    line.append(solution, document.createElement('br'),
-      entered === null ? 'Skipped. ' : `Your answer was ${format(entered)} ${item.target}. `, item.method);
+    const worked = document.createElement('strong');
+    worked.textContent = solution(item);
+    line.append(worked, document.createElement('br'),
+      entered === null ? 'Skipped. ' : `Your answer was ${answerText(item, entered)}. `, item.method);
     return line;
   }));
   if (!ui.guide.open && !ui.settings.open) ui['result-heading'].focus({ preventScroll: true });
@@ -439,14 +603,17 @@ function submit(skipped = false) {
       }
     }
     feedback('Correct!', 'correct');
+    playSound('correct');
   } else {
     round.streak = 0;
     round.misses.push({ item, entered });
-    feedback(`${skipped ? 'Skipped.' : 'Answer:'} ${format(item.answer)} ${item.target}. ${item.method}`, 'missed');
+    feedback(skipped ? 'Skipped — the answer is' : `Not quite — you wrote ${answerText(item, entered)}`, 'missed', solution(item), item.method);
+    playSound('missed');
   }
   renderProgress();
   if (settings.mode === 'practice' && !correct) {
     if (skipped) ui.answer.value = '';
+    else ui['answer-form'].dataset.tone = 'missed';
     round.phase = 'feedback';
     setAnswerControls(false);
     if (skipped) ui.check.focus({ preventScroll: true });
@@ -505,24 +672,45 @@ ui['play-again'].addEventListener('click', () => {
 });
 ui['start-sprint'].addEventListener('click', startSprint);
 
-const sizeKey = 'conversion-superstar.size';
-const sizeButtons = document.querySelectorAll('button[data-size]');
-function applySize(size) {
+// Device preferences: remembered between visits, and changing them doesn't restart the round.
+function preference(name, apply) {
+  const key = `conversion-superstar.${name}`;
+  const buttons = [...document.querySelectorAll(`button[data-${name}]`)];
+  const choose = value => {
+    apply(value);
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset[name] === value));
+  };
+  let saved = null;
+  try {
+    saved = localStorage.getItem(key);
+  } catch {
+    // Preferences still apply for this visit when browser storage is unavailable.
+  }
+  choose(buttons.some(button => button.dataset[name] === saved) ? saved : buttons[0].dataset[name]);
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      choose(button.dataset[name]);
+      try {
+        localStorage.setItem(key, button.dataset[name]);
+      } catch {}
+    });
+  }
+}
+
+preference('size', size => {
   if (size === 'big') document.documentElement.dataset.screen = 'big';
   else delete document.documentElement.dataset.screen;
-  for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === size));
-}
-applySize(document.documentElement.dataset.screen === 'big' ? 'big' : 'standard');
-for (const button of sizeButtons) {
-  button.addEventListener('click', () => {
-    applySize(button.dataset.size);
-    try {
-      localStorage.setItem(sizeKey, button.dataset.size);
-    } catch {
-      // Size still applies for this visit when browser storage is unavailable.
-    }
-  });
-}
+});
+
+const digitButtons = [...ui.keypad.querySelectorAll('[data-key]')].filter(button => /^[1-9]$/.test(button.dataset.key));
+preference('keypad', layout => {
+  const digits = layout === 'phone' ? '123456789' : '789456123';
+  digitButtons.forEach((button, index) => { button.dataset.key = button.textContent = digits[index]; });
+});
+
+preference('sound', value => {
+  soundOn = value === 'on';
+});
 
 const root = document.documentElement;
 const requestFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -577,7 +765,8 @@ reset();
       </div>
       <div id="board">
         <form id="answer-form" autocomplete="off">
-          <div class="equation">
+          <p id="ask" class="ask" aria-hidden="true" hidden></p>
+          <div class="equation" id="equation">
             <div class="source-side">
               <span id="source-amount">3</span><span id="source-unit">m</span>
               <span id="source-sum" hidden></span>
@@ -590,7 +779,7 @@ reset();
             </span>
           </div>
           <p class="feedback" id="feedback" role="status"></p>
-          <div class="keypad" aria-label="Number pad">
+          <div class="keypad" id="keypad" aria-label="Number pad">
             <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="delete" aria-label="Delete last digit">⌫</button>
             <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-label">Clear</button>
             <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" id="skip" class="key-label">Skip</button>
@@ -613,6 +802,13 @@ reset();
   <dialog id="settings" aria-labelledby="settings-title">
     <div class="dialog-top"><h2 id="settings-title">Settings</h2><form method="dialog"><button type="submit" class="close" aria-label="Close settings">×</button></form></div>
     <fieldset>
+      <legend>Game</legend>
+      <div class="game-choice">
+        <button type="button" data-game="units" aria-pressed="true">📏 Units</button>
+        <button type="button" data-game="percent" aria-pressed="false">％ Percentages</button>
+      </div>
+    </fieldset>
+    <fieldset class="setting-group" id="topic-group">
       <legend>Topic</legend>
       <div class="topics">
         <button type="button" data-topic="mixed" aria-pressed="true">Mixed</button>
@@ -645,6 +841,20 @@ reset();
       <div class="fullscreen-row" id="fullscreen-row" hidden><button type="button" id="toggle-fullscreen">Full screen</button></div>
       <p class="small-note">Stadium mode: giant keys, whole screen, no hiding place. Great on tablets and for sprints.</p>
     </fieldset>
+    <fieldset class="setting-group">
+      <legend>Keypad</legend>
+      <div class="segments">
+        <button type="button" data-keypad="calculator" aria-pressed="true">7 8 9 on top</button>
+        <button type="button" data-keypad="phone" aria-pressed="false">1 2 3 on top</button>
+      </div>
+    </fieldset>
+    <fieldset class="setting-group">
+      <legend>Sound</legend>
+      <div class="segments">
+        <button type="button" data-sound="on" aria-pressed="true">🔊 On</button>
+        <button type="button" data-sound="off" aria-pressed="false">🔇 Off</button>
+      </div>
+    </fieldset>
     <div class="settings-footer">
       <span>Best streak <strong id="best">0</strong></span>
       <button type="button" id="restart">Restart</button>
@@ -652,13 +862,25 @@ reset();
   </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-top"><h2 id="guide-title">Unit guide</h2><form method="dialog"><button type="submit" class="close" aria-label="Close unit guide">×</button></form></div>
-    <p>To go from a larger unit to a smaller one, multiply. To go the other way, divide.</p>
-    <dl class="facts">
-      <div><dt>Length</dt><dd>1 cm = 10 mm<br>1 m = 100 cm = 1,000 mm<br>1 km = 1,000 m</dd></div>
-      <div><dt>Mass</dt><dd>1 kg = 1,000 g</dd></div>
-      <div><dt>Capacity</dt><dd>1 L = 1,000 mL</dd></div>
-    </dl>
-    <p class="example"><strong>Example</strong><br>To convert 250 cm to metres, divide 250 by 100. The answer is 2.5 m.</p>
+    <div id="guide-units">
+      <p>To go from a larger unit to a smaller one, multiply. To go the other way, divide.</p>
+      <dl class="facts">
+        <div><dt>Length</dt><dd>1 cm = 10 mm<br>1 m = 100 cm = 1,000 mm<br>1 km = 1,000 m</dd></div>
+        <div><dt>Mass</dt><dd>1 kg = 1,000 g</dd></div>
+        <div><dt>Capacity</dt><dd>1 L = 1,000 mL</dd></div>
+      </dl>
+      <p class="example"><strong>Example</strong><br>To convert 250 cm to metres, divide 250 by 100. The answer is 2.5 m.</p>
+    </div>
+    <div id="guide-percent" hidden>
+      <p>Per cent means “out of 100”. The whole is 100%.</p>
+      <dl class="facts">
+        <div><dt>Hundredths</dt><dd>35% = 35/100 = 0.35<br>7/100 = 7% = 0.07</dd></div>
+        <div><dt>Handy fractions</dt><dd>1/2 = 50% = 0.5<br>1/4 = 25% = 0.25 · 3/4 = 75% = 0.75<br>1/5 = 20% = 0.2 · 1/10 = 10% = 0.1</dd></div>
+        <div><dt>Switching</dt><dd>% → decimal: divide by 100<br>Decimal → %: multiply by 100</dd></div>
+      </dl>
+      <p class="example"><strong>Example</strong><br>3/5 as a percentage: multiply top and bottom by 20 to get 60/100, which is 60%.</p>
+      <p class="small-note">Per cent starts in Year 5. The Year 4 level practises the groundwork: tenths, hundredths and decimals.</p>
+    </div>
   </dialog>
 </body>
 </html>
